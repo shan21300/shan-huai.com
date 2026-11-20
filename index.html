@@ -6952,35 +6952,40 @@
   // The credits follow the reels, so the page no longer stops by itself with the reels filling
   // the window: when the user's own scrolling (wheel/touch, not a floater jump) carries the
   // reels across that spot, catch the page there. Coming from above shows the first reel,
-  // coming back up from the credits shows the last one. Momentum is cut (overflow off for a
-  // frame, or until a finger still dragging the page lifts).
-  var prevTop = null, userT = -1e9, touchDown = false, held = false;
+  // coming back up from the credits shows the last one.
+  // The rest of that fling can't be cancelled (browsers send a fling's later wheel events as
+  // non-cancelable), so the page and the reels both stay unscrollable ("held") until the fling
+  // has died out (no wheel for a moment) or the finger has lifted; then the reels go live.
+  var prevTop = null, userT = -1e9, lastWheel = -1e9, touchDown = false, held = false, relT = 0;
   function userInput(){ userT = performance.now(); }
-  function release(){ held = false; sec.style.overflowY = ""; }
-  sec.addEventListener("wheel", userInput, { passive:true });
+  sec.addEventListener("wheel", function(){ userInput(); lastWheel = userT; }, { passive:true });
   sec.addEventListener("touchstart", function(){ touchDown = true; userInput(); }, { passive:true });
   sec.addEventListener("touchmove", userInput, { passive:true });
-  function touchUp(){
-    touchDown = false; userInput();
-    if(held) setTimeout(release, 120);                 // after the lift, so no momentum is left
-  }
+  function touchUp(){ touchDown = false; userInput(); if(held) holdOn(); }
   sec.addEventListener("touchend", touchUp, { passive:true });
   sec.addEventListener("touchcancel", touchUp, { passive:true });
+  function holdOn(){
+    clearTimeout(relT);
+    relT = setTimeout(function(){
+      if(touchDown) return;                            // touchend calls again
+      if(performance.now() - lastWheel < 200){ holdOn(); return; }
+      held = false; sec.style.overflowY = ""; update();
+    }, 220);
+  }
   function catchAt(top){
     var down = top < 0;                                // the reels' top went above the window top
     held = true;
     sec.style.overflowY = "hidden";
     sec.scrollTo({ top: sec.scrollTop + top, behavior: "instant" });
     stage.scrollTo({ top: down ? 0 : (N - 1) * L.pitch, behavior: "instant" });
-    // a finger still dragging the page would carry it on past: page scrolling stays off till it lifts
-    if(!touchDown) requestAnimationFrame(release);
+    holdOn();
   }
   function update(){
     ticking = false;
     var live = sec.classList.contains("is-active") && sec.clientHeight > 0;
     var top = live ? rootTop() : 0;
     if(live && prevTop !== null && performance.now() - userT < 1200 &&
-       ((prevTop >= 1 && top <= -1) || (prevTop <= -1 && top >= 1)) &&
+       ((prevTop >= 1 && top < 1) || (prevTop <= -1 && top > -1)) &&
        Math.abs(top) < L.H * 2){
       catchAt(top); top = rootTop();
     }
@@ -6989,7 +6994,7 @@
     var locked = live && Math.abs(top) < 1;
     if(locked && !wasLocked){ gesture = true; lastWheelT = performance.now(); lastAbs = 1e9; }   // momentum that locked it in is used up
     wasLocked = locked;
-    stage.classList.toggle("is-live", locked);
+    stage.classList.toggle("is-live", locked && !held);   // held: still absorbing the fling that got here
     var st = stage.scrollTop, p = Math.max(0, Math.min(N - 1, st / L.pitch));
     var off = Math.abs(st - Math.round(p) * L.pitch);
     if(off < 1) p = Math.round(p);     // within a pixel of a reel: sit exactly on it
