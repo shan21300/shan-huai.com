@@ -5,3 +5,4 @@ wrangler.toml
 .claude
 worker.js
 .wrangler
+exports

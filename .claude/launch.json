@@ -9,6 +9,18 @@
         "8765"
       ],
       "port": 8765
+    },
+    {
+      "name": "exports",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8790",
+        "-d",
+        "exports/Shan-Huai Chiang - Local Remote projects"
+      ],
+      "port": 8790
     }
   ]
 }
