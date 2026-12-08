@@ -1,40 +1,35 @@
-/* Temporarily hidden projects.
-   Every cover / link / panel for these projects (landing carousel, /projects panels, Bio
-   "Selected Work", /commercial reel) is removed before the page's own scripts read those
-   lists, and their routes are dropped, so /project/... deep links fall back to the home page.
-   The project pages themselves stay in index.html untouched.
-   To bring a project back: delete its id from the list. To bring them all back: make it []. */
-window.HIDDEN_PROJECTS = [
+/* Temporarily hidden projects — the ONE list to edit.
+   For every project listed here:
+   - the server (worker.js on Cloudflare, .claude/dev-server.py locally) answers its URL with a
+     404 "not available" page (unavailable.html), so saved / shared links stop working;
+   - in the browser, every cover / link / panel for it (landing carousel, /projects, Bio
+     "Selected Work", /commercial reel) is removed before the page's own scripts read those
+     lists, and its project section is taken out of the page and the router, so nothing
+     (in-page links, back/forward) can show it.
+   The project markup stays in index.html, so bringing one back is just deleting its line.
+   Keep the  "id": "/path"  format on one line each: the servers read this file as text. */
+window.HIDDEN_PROJECTS = {
   // Local Remote
-  "proj-sub",
-  "proj-heysong",
-  "proj-frometo",
-  "proj-hippogarage",
-  "proj-locallocalpark"
-];
+  "proj-sub": "/project/sub",
+  "proj-heysong": "/project/heysong-sarsaparilla",
+  "proj-frometo": "/project/frometo",
+  "proj-hippogarage": "/project/hippo-garage",
+  "proj-locallocalpark": "/project/local-local-park"
+};
 
 (function(){
   var hidden = window.HIDDEN_PROJECTS;
-  if(!hidden.length) return;
-  var paths = {
-    "proj-sub":"/project/sub",
-    "proj-heysong":"/project/heysong-sarsaparilla",
-    "proj-frometo":"/project/frometo",
-    "proj-hippogarage":"/project/hippo-garage",
-    "proj-locallocalpark":"/project/local-local-park"
-  };
-  // Covers: remove the list item (or the panel itself) so lists close up and scripts never see them.
-  // Skips the commercial page's hit area / "view project" link, which the reel script re-points.
-  hidden.forEach(function(id){
+  Object.keys(hidden).forEach(function(id){
+    // Covers: remove the list item (or the panel itself) so lists close up and scripts never see them.
+    // Skips the commercial page's hit area / "view project" link, which the reel script re-points.
     document.querySelectorAll('[data-nav="' + id + '"]').forEach(function(el){
       if(el.id === "ct-hit" || el.id === "ct-open") return;
       var li = el.parentNode && el.parentNode.tagName === "LI" ? el.parentNode : el;
       li.parentNode && li.parentNode.removeChild(li);
     });
-  });
-  // Deep links to a hidden project land on the home page instead.
-  var p = location.pathname.replace(/\/$/, "");
-  hidden.forEach(function(id){
-    if(paths[id] && p === paths[id] && history.replaceState) history.replaceState(null, "", "/");
+    // The project page itself (index.html): gone from the document, so its media never loads
+    // and the router has nothing to swap to.
+    var sec = document.getElementById(id);
+    if(sec && sec.tagName === "SECTION") sec.parentNode.removeChild(sec);
   });
 })();

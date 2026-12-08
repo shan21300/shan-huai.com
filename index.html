@@ -4435,6 +4435,8 @@
     "making-ordinary-sense":"/archive/making-ordinary-sense"
     // note: gig-mosaic-2, julianjudywedding are navigation-only (page 2), no URL
   };
+  // Temporarily hidden projects (hidden-projects.js): no route, so the router never swaps to them.
+  for (var hk in (window.HIDDEN_PROJECTS || {})){ delete ROUTES[hk]; }
   var PATH2ID = {};
   for (var k in ROUTES){ PATH2ID[ROUTES[k]] = k; }
   function urlForId(id){ return ROUTES[id] || null; }

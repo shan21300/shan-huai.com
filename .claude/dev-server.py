@@ -63,11 +63,35 @@ class Handler(SimpleHTTPRequestHandler):
             new = "/" + draft + ".html" if draft else "/index.html"
         self.path = new + ("?" + parts.query if parts.query else "")
 
+    def _hidden(self):
+        """True for a URL of a project in /hidden-projects.js (same rule as worker.js)"""
+        try:
+            src = open(os.path.join(ROOT, "hidden-projects.js"), encoding="utf-8").read()
+        except OSError:
+            return False
+        paths = [m.lower() for m in re.findall(r'^\s*"proj-[^"]+"\s*:\s*"(/[^"]+)"', src, re.M)]
+        p = unquote(urlsplit(self.path).path).rstrip("/").lower()
+        return any(p == h or p.startswith(h + "/") for h in paths)
+
+    def _unavailable(self, head=False):
+        body = open(os.path.join(ROOT, "unavailable.html"), "rb").read()
+        self.send_response(404)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if not head:
+            self.wfile.write(body)
+
     def do_GET(self):
+        if self._hidden():
+            return self._unavailable()
         self._rewrite()
         super().do_GET()
 
     def do_HEAD(self):
+        if self._hidden():
+            return self._unavailable(head=True)
         self._rewrite()
         super().do_HEAD()
 

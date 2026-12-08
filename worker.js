@@ -28,9 +28,43 @@ function externalReferrer(request, url) {
   }
 }
 
+// Temporarily hidden projects: /hidden-projects.js is the one list (shared with the
+// browser); their URLs get a 404 "not available" page instead of the site.
+// Read once per isolate (a deploy starts fresh isolates, so edits to the list apply).
+let hiddenPaths = null;
+async function getHiddenPaths(request, env) {
+  if (hiddenPaths) return hiddenPaths;
+  const res = await env.ASSETS.fetch(new URL("/hidden-projects.js", request.url));
+  const src = res.ok ? await res.text() : "";
+  const list = [];
+  for (const m of src.matchAll(/^\s*"proj-[^"]+"\s*:\s*"(\/[^"]+)"/gm)) list.push(m[1].toLowerCase());
+  hiddenPaths = list;
+  return list;
+}
+async function isHidden(request, env, url) {
+  if (request.method !== "GET" && request.method !== "HEAD") return false;
+  const p = decodeURIComponent(url.pathname).replace(/\/+$/, "").toLowerCase();
+  if (!p || p.startsWith("/images/")) return false;
+  const list = await getHiddenPaths(request, env);
+  return list.some((h) => p === h || p.startsWith(h + "/"));
+}
+
 export default {
   async fetch(request, env) {
-    const response = await env.ASSETS.fetch(request);
+    let response;
+    try {
+      const url = new URL(request.url);
+      if (await isHidden(request, env, url)) {
+        const page = await env.ASSETS.fetch(new URL("/unavailable.html", request.url));
+        response = new Response(page.body, {
+          status: 404,
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      }
+    } catch (err) {
+      console.error("hidden-project check failed", err);
+    }
+    if (!response) response = await env.ASSETS.fetch(request);
 
     try {
       if (isPageLoad(request)) {
