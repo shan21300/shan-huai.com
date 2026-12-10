@@ -9,12 +9,13 @@
    The project markup stays in index.html, so bringing one back is just deleting its line.
    Keep the  "id": "/path"  format on one line each: the servers read this file as text. */
 window.HIDDEN_PROJECTS = {
-  // Local Remote
-  "proj-sub": "/project/sub",
-  "proj-heysong": "/project/heysong-sarsaparilla",
-  "proj-frometo": "/project/frometo",
-  "proj-hippogarage": "/project/hippo-garage",
-  "proj-locallocalpark": "/project/local-local-park"
+  // "LOCAL REMOTE HIDE" — currently OFF. To turn it on, remove the "//" from these five lines
+  // (commented lines are ignored by the browser, worker.js and the dev server alike).
+  // "proj-sub": "/project/sub",
+  // "proj-heysong": "/project/heysong-sarsaparilla",
+  // "proj-frometo": "/project/frometo",
+  // "proj-hippogarage": "/project/hippo-garage",
+  // "proj-locallocalpark": "/project/local-local-park"
 };
 
 (function(){
